@@ -1,7 +1,7 @@
 # Project overview (AI context)
 
 Read this first when planning. It summarizes what exists so you can open only the files a task needs.
-Last updated: 2026-09-28. Updated by `/ticket`, `/test-cases` and `/generate-tests`, and by any other change to features, tests, Page Objects, tags, commands or CI. `npm run check:overview` (run in CI) verifies the counts, tags and Page Object list.
+Last updated: 2026-10-12. Updated by `/ticket`, `/test-cases` and `/generate-tests`, and by any other change to features, tests, Page Objects, tags, commands or CI. `npm run check:overview` (run in CI) verifies the counts, tags and Page Object list, and that spec titles match `docs/test-cases/` and `@critical` matches `Priority: High`.
 
 ## 1. What this project is
 
@@ -26,7 +26,7 @@ One file name per feature across docs and tests (see `.claude/rules/test-docs.md
 
 Plus `tests/home.spec.ts` (1 smoke test, no TC ID). Every documented test case is automated. A scenario can have more than one case.
 
-Responsive tests (`tests/responsive/`) run each case at 375 / 768 / 1280px. Known site defects at 768px are marked `test.fail()` with the evidence in the spec (SCRUM-2): TC_RESP_001 (`/contact_us` e-mail link overflows) and TC_RESP_007 (payment form fields overlap); an unexpected pass means the site fixed it and the marker must be removed. Gaps: `docs/test-execution/` has only `auth-execution.md` (all "Not Run"); `docs/user-flows/` is empty.
+Responsive tests (`tests/responsive/`) run each case at 375 / 768 / 1280px. Known site defects at 768px are marked `test.fail()` with the evidence in the spec (SCRUM-2): TC_RESP_001 (`/contact_us` e-mail link overflows) and TC_RESP_007 (payment form fields overlap); an unexpected pass means the site fixed it and the marker must be removed. Gaps: `docs/test-execution/` has only `auth-execution.md` (all "Not Run"; fill it from a real run with `/execution-report`); `docs/user-flows/` is empty.
 
 ## 3. Code map
 
@@ -77,10 +77,15 @@ Formats and ID rules: `.claude/rules/test-docs.md`. Code standards: `.claude/rul
 | Requirement → scenarios | `/ticket <url or text>`: report + scenario change plan in `claude/tickets/`, then after approval creates branch `feature/<username>-<title>-<ticket-id>` and edits `docs/test-scenarios/` | done |
 | Scenarios → test cases | `/test-cases [report \| ticket ID]`: on the ticket branch, test case change plan appended to the report, then after approval edits `docs/test-cases/` + traceability table | done |
 | Test cases → code | `/generate-tests [report \| ticket ID \| TC IDs]`: on the ticket branch, code change plan appended to the report, then after approval writes specs/Page Objects and runs typecheck, lint and the new tests | done |
-| Review | built-in `/code-review` + `.claude/rules/` | partial |
+| Review | `standards-reviewer` subagent (`.claude/agents/`, read-only; review-only rules of `test-code.md`), run by `/generate-tests` after the tests pass; built-in `/code-review` | done |
+| Execution report | `/execution-report <area \| all> [jenkins [build] \| local]` (`.claude/skills/execution-report/`): latest Jenkins build (`history.db`) or `results.json` → `docs/test-execution/<area>-execution.md` | done |
 | Run tests | `npx playwright test`, CI | done |
 | Failure analysis | `/triage <TC ID \| build>` (`.claude/skills/triage/`): error, trace and live-site reproduction → cause (ad / site defect / test bug / site load / changed behaviour) → fix after approval; `/flaky-check <TC ID>` (`.claude/skills/flaky-check/`, script `flaky-history.sh` over `~/.test-history/history.db`): flaky in itself vs site load, no code changes | done |
 | Ticket end to end | `/do-ticket [Jira key]` (`.claude/skills/do-ticket/`): assigned Jira ticket → `/ticket`, `/triage` or a Jenkins run → Slack thread reply + Grafana check → Jira comment and Done after the user's yes | done |
+
+Live-site checks in `/ticket`, `/test-cases` and `/generate-tests` are delegated to the `live-site-checker` subagent (`.claude/agents/`, Playwright MCP only), so page snapshots stay out of the main context.
+
+Claude Code hooks (`.claude/settings.json`): after each Edit/Write of a `.ts`/`.js`/`.mjs` file, ESLint runs on it and errors go back to Claude; before Claude stops with changes under `tests/`, `src/`, `docs/`, `fixtures/`, `utils/` or `claude/docs/`, `npm run check:overview` runs. Permissions `ask` before `git commit` and `git push`, whatever local allow rules say; Jenkins `triggerBuild` and Slack `slack_send_message` run without a prompt.
 
 Human approval gates: scenario plan, test cases, code review, commit/push. Git rules: `.claude/rules/git.md`.
 
@@ -110,7 +115,7 @@ Human approval gates: scenario plan, test cases, code review, commit/push. Git r
 | `tests/`, `src/pages/`, `fixtures/`, `utils/`, `test-data/` | Test framework | yes, following the rules |
 | `claude/docs/` | Docs for/by Claude (this file, `grafana.md`) | yes |
 | `claude/tickets/` | `/ticket` reports | written by `/ticket` |
-| `.claude/rules/`, `.claude/commands/` | Rules and commands | yes |
-| `.mcp.json` | Project MCP servers for Claude Code: `playwright` (`@playwright/mcp`, an interactive browser used by `/ticket`, `/test-cases` and `/generate-tests` to check behaviour and locators on the live site, and for debugging UI failures; rules in `.claude/rules/live-site-mcp.md`; not used by the test suite or CI), and `atlassian` (official Atlassian Rovo MCP server, `https://mcp.atlassian.com/v2/mcp`, Jira Cloud only; `/ticket` reads Jira issues, comments, attachments and linked Confluence pages through it, read-only, with the `curl` + `JIRA_TOKEN` path as fallback; each user logs in once via `/mcp`), and `slack` (official Slack MCP server, `https://mcp.slack.com/mcp`, OAuth with Slack's public client ID, callback port 3118; reads `#qa-results` and replies in the Jenkins build thread; posting rules in `CLAUDE.md`; needs the workspace admin to approve the Slack MCP integration, each user logs in once via `/mcp`) | yes |
+| `.claude/rules/`, `.claude/commands/`, `.claude/skills/`, `.claude/agents/`, `.claude/settings.json` | Rules, commands, skills, subagents, shared permissions and hooks | yes |
+| `.mcp.json` | Project MCP servers for Claude Code: `playwright` (`@playwright/mcp`, an interactive browser used by `/ticket`, `/test-cases` and `/generate-tests` to check behaviour and locators on the live site, and for debugging UI failures; rules in `.claude/rules/live-site-mcp.md`; not used by the test suite or CI), and `atlassian` (official Atlassian Rovo MCP server, `https://mcp.atlassian.com/v2/mcp`, Jira Cloud only; `/ticket` reads Jira issues, comments, attachments and linked Confluence pages through it, read-only, with the `curl` + `JIRA_TOKEN` path as fallback; each user logs in once via `/mcp`), and `slack` (official Slack MCP server, `https://mcp.slack.com/mcp`, OAuth with Slack's public client ID, callback port 3118; reads `#qa-results` and replies in the Jenkins build thread; posting rules in `CLAUDE.md`; needs the workspace admin to approve the Slack MCP integration, each user logs in once via `/mcp`), and `context7` (`@upstash/context7-mcp`, current docs for Playwright, TypeScript and ESLint APIs; no login) | yes |
 | `grafana/` | Dashboard JSON | yes |
 | `playwright-report/`, `test-results/`, `results.*`, `slack-attachments.json`, `.playwright-mcp/` | Generated, git-ignored | no |

@@ -47,6 +47,8 @@ Never claim a test passes without running it. Never weaken an assertion, add a r
 - `/do-ticket [Jira key]`: find the Jira ticket assigned to the user, read it fully, and carry it out: `/ticket` for new or changed behaviour, `/triage` for failing tests, a Jenkins run for "run the tests"; then reply in the Slack build thread, confirm the run reached Grafana, and (after the user's yes) comment on and close the ticket.
 - `/triage <TC ID | build>`: root-cause a failing or flaky test (error, trace, local and live-site reproduction), classify it as ad, site defect, test bug, site load or changed behaviour, stop for approval, then fix and verify.
 - `/flaky-check <TC ID>`: is a test flaky in itself or only when the site is slow? Jenkins history vs suite-wide flakiness, errors of flaky attempts, a local `--repeat-each=10` run, and a verdict. No code changes.
+- `/execution-report <area | all> [jenkins [build] | local]`: write `docs/test-execution/<area>-execution.md` from the latest Jenkins build or a local `results.json`.
+- Subagents (`.claude/agents/`): `live-site-checker` walks the live site and returns only confirmed labels, messages and locators; `standards-reviewer` reviews test code against the review-only rules of `test-code.md`. Hooks in `.claude/settings.json` lint each edited file and run `check:overview` before Claude stops.
 - `/generate-tests [report | ticket ID | TC IDs]`: step 3. On the ticket's branch, plan specs and Page Object changes for the approved test cases, stop for approval, then write the code and run typecheck, lint and the new tests.
 
 ## Working agreements

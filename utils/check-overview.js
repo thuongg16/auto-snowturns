@@ -1,6 +1,7 @@
 // Fails when claude/docs/project-overview.md no longer matches the repo, so the AI's
 // project summary cannot silently drift. Run: `npm run check:overview` (also in CI).
-// Checks: the feature inventory counts, the tag counts, and that every Page Object is listed.
+// Checks: the feature inventory counts, the tag counts, and that every Page Object is listed;
+// then traceability: spec titles match docs/test-cases/ and `@critical` matches `Priority: High`.
 const fs = require('fs');
 const path = require('path');
 
@@ -69,4 +70,33 @@ if (errors.length) {
   console.error('Update the overview (and its "Last updated" line) in the same change.');
   process.exit(1);
 }
-console.log(`${OVERVIEW} matches the repo (${rows.length} features checked).`);
+
+// ---- traceability (.claude/rules/test-code.md): every TC ID in a test title exists in
+// docs/test-cases/ with the same title, and `@critical` is on exactly the cases with `Priority: High`
+const cases = new Map();
+for (const file of fs.readdirSync('docs/test-cases').filter((f) => f.endsWith('.md'))) {
+  for (const block of read(`docs/test-cases/${file}`).split(/^### (?=TC_)/m).slice(1)) {
+    const [, id, title] = block.match(/^(TC_[A-Z]+_[A-Z0-9]+) — (.+)/) || [];
+    if (id) cases.set(id, { file, title: title.trim(), high: /^- Priority: High\b/m.test(block) });
+  }
+}
+const testTitle = /\btest\(\s*(['"`])(TC_[A-Z]+_[A-Z0-9]+) — ((?:\\.|(?!\1).)*)\1\s*(?:,\s*\{\s*tag:\s*\[([^\]]*)\])?/g;
+const trace = [];
+for (const spec of specFiles('tests')) {
+  for (const [, , id, rawTitle, tags = ''] of read(spec).matchAll(testTitle)) {
+    const c = cases.get(id);
+    const title = rawTitle.replace(/\\(.)/g, '$1');
+    if (!c) trace.push(`${spec}: ${id} is not in docs/test-cases/`);
+    else {
+      if (title !== c.title) trace.push(`${spec}: ${id} title "${title}" differs from docs/test-cases/${c.file}: "${c.title}"`);
+      if (c.high !== tags.includes("'@critical'")) {
+        trace.push(`${spec}: ${id} ${c.high ? 'has Priority: High but no @critical tag' : 'is tagged @critical but its Priority is not High'}`);
+      }
+    }
+  }
+}
+if (trace.length) {
+  console.error(`Specs do not match docs/test-cases/:\n- ${trace.join('\n- ')}`);
+  process.exit(1);
+}
+console.log(`${OVERVIEW} matches the repo (${rows.length} features checked); spec titles and @critical tags match ${cases.size} test cases.`);
