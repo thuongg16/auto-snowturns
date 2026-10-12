@@ -79,7 +79,8 @@ Formats and ID rules: `.claude/rules/test-docs.md`. Code standards: `.claude/rul
 | Test cases → code | `/generate-tests [report \| ticket ID \| TC IDs]`: on the ticket branch, code change plan appended to the report, then after approval writes specs/Page Objects and runs typecheck, lint and the new tests | done |
 | Review | built-in `/code-review` + `.claude/rules/` | partial |
 | Run tests | `npx playwright test`, CI | done |
-| Failure analysis | none yet (planned `/analyze-failure`; inputs: `results.json`, Playwright report, `~/.test-history/history.db`) | todo |
+| Failure analysis | `/triage <TC ID \| build>` (`.claude/skills/triage/`): error, trace and live-site reproduction → cause (ad / site defect / test bug / site load / changed behaviour) → fix after approval; `/flaky-check <TC ID>` (`.claude/skills/flaky-check/`, script `flaky-history.sh` over `~/.test-history/history.db`): flaky in itself vs site load, no code changes | done |
+| Ticket end to end | `/do-ticket [Jira key]` (`.claude/skills/do-ticket/`): assigned Jira ticket → `/ticket`, `/triage` or a Jenkins run → Slack thread reply + Grafana check → Jira comment and Done after the user's yes | done |
 
 Human approval gates: scenario plan, test cases, code review, commit/push. Git rules: `.claude/rules/git.md`.
 

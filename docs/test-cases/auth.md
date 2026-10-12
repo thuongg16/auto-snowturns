@@ -31,6 +31,7 @@ These test cases implement the scenarios defined in `docs/test-scenarios/auth.md
 1. After step 2, the tester is taken to the account information form (URL changes to the signup page).
 2. After step 4, the tester is taken to an account confirmation page showing an "ACCOUNT CREATED!" message.
 3. After step 5, the tester is returned to the home page and the navigation bar displays "Logged in as QA Test User" along with "Logout" and "Delete Account" options.
+4. The account is persisted with the submitted data: looking up the email with `GET /api/getUserDetailByEmail` returns HTTP 200, `responseCode` 200, and a user with the submitted Name, Email, First Name and Last Name.
 
 ---
 

@@ -32,6 +32,7 @@ test('TC_AUTH_001 — Register a new user with valid information', { tag: ['@cri
   // Cross-check via the API, independently of the UI's own "success" claim,
   // that the account was actually persisted with the submitted data.
   const detailResponse = await request.get(`/api/getUserDetailByEmail?email=${encodeURIComponent(email)}`);
+  expect(detailResponse.status()).toBe(200);
   const detailBody = await detailResponse.json();
   expect(detailBody.responseCode).toBe(200);
   expect(detailBody.user).toEqual(
@@ -42,6 +43,9 @@ test('TC_AUTH_001 — Register a new user with valid information', { tag: ['@cri
       last_name: newUserDetails.lastName,
     }),
   );
+
+  // Cleanup, not under test: the site is shared, so remove the account this test created.
+  await request.delete('/api/deleteAccount', { form: { email, password: newUserDetails.password } });
 });
 
 test('TC_AUTH_N01 — Register with an existing email address', async ({
