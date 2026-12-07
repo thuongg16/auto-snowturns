@@ -14,7 +14,7 @@ test('TC_CONTACT_001 — Submit the Contact Us form with all fields completed', 
     message: 'This is a test message for the Contact Us form.',
   });
 
-  await expect(contactUsPage.successMessage).toBeVisible();
+  await contactUsPage.expectSubmitted();
 });
 
 test('TC_CONTACT_N01 — Attempt to submit the Contact Us form without a required email address', async ({
@@ -24,10 +24,8 @@ test('TC_CONTACT_N01 — Attempt to submit the Contact Us form without a require
 
   await contactUsPage.submit({ name: 'QA No Email' });
 
-  await expect(contactUsPage.successMessage).toBeHidden();
-  const isEmailFieldValid = await contactUsPage.emailInput.evaluate(
-    (el: HTMLInputElement) => el.validity.valid,
-  );
+  await contactUsPage.expectNotSubmitted();
+  const isEmailFieldValid = await contactUsPage.isEmailValid();
   expect(isEmailFieldValid).toBe(false);
 });
 
@@ -38,5 +36,5 @@ test('TC_CONTACT_E01 — Submit the Contact Us form with only the required Email
 
   await contactUsPage.submit({ email: generateUniqueEmail('contact_e01') });
 
-  await expect(contactUsPage.successMessage).toBeVisible();
+  await contactUsPage.expectSubmitted();
 });

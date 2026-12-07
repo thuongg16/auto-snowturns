@@ -21,7 +21,8 @@ export default defineConfig({
    * still fail on the second attempt.
    */
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  /* Kept low: many parallel browsers overload the shared site (503s). */
+  workers: process.env.CI ? 1 : 2,
   reporter: [['html'], ['list'], ['json', { outputFile: 'results.json' }], ['junit', { outputFile: 'results.xml' }]],
   timeout: 30_000,
   expect: {

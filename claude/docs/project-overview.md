@@ -1,7 +1,7 @@
 # Project overview (AI context)
 
 Read this first when planning. It summarizes what exists so you can open only the files a task needs.
-Last updated: 2026-10-12. Updated by `/ticket`, `/test-cases` and `/generate-tests`, and by any other change to features, tests, Page Objects, tags, commands or CI. `npm run check:overview` (run in CI) verifies the counts, tags and Page Object list, and that spec titles match `docs/test-cases/` and `@critical` matches `Priority: High`.
+Last updated: 2026-11-27. Updated by `/ticket`, `/test-cases` and `/generate-tests`, and by any other change to features, tests, Page Objects, tags, commands or CI. `npm run check:overview` (run in CI) verifies the counts, tags and Page Object list, and that spec titles match `docs/test-cases/` and `@critical` matches `Priority: High`.
 
 ## 1. What this project is
 
@@ -34,28 +34,29 @@ Responsive tests (`tests/responsive/`) run each case at 375 / 768 / 1280px. Know
 
 | File | Methods |
 |---|---|
-| `home.page.ts` | goto, goToSignupLogin, goToProducts, goToCart, goToDeleteAccount, logout, expectLoggedInAs, expectLoggedOut; nav link locators incl. home, test cases, API testing, contact us |
-| `login.page.ts` | goto, login, startSignup |
-| `account.page.ts` | fillAccountDetails, createAccount, expectAccountCreated, expectAccountDeleted, continueToHome |
-| `products.page.ts` | goto, search, openCategory, openBrand, viewProduct, addProductToCart, cardName, cardPrice, cardAddToCart, cardViewProduct |
-| `product-detail.page.ts` | goto, addToCart, submitReview |
-| `cart.page.ts` | goto, rowForProduct, removeProduct, clear, proceedToCheckout |
-| `checkout.page.ts` | placeOrder |
-| `payment.page.ts` | fillPaymentDetails, pay |
-| `order-confirmation.page.ts` | expectOrderPlaced, downloadInvoice |
-| `contact-us.page.ts` | goto, submit |
-| `components/added-to-cart-modal.component.ts` | waitUntilVisible, goToCart, continueShopping |
-| `components/subscription.component.ts` | subscribe |
+| `base.page.ts` | abstract parent of every Page Object: protected `page`, protected `open(path)` (goto with `domcontentloaded`, used by each page's `goto`), protected `expectAllWithinViewport`. Locators of every Page Object are `private`: specs call methods only |
+| `home.page.ts` | goto, goToSignupLogin, goToProducts, goToCart, goToDeleteAccount, logout, expectLoggedInAs, expectLoggedOut, expectAccountLinksVisible, expectLoggedInMenu, expectMenuLinksOpenTheirPages, expectMenuLinksWithinViewport, gapBelowHeader |
+| `login.page.ts` | goto, login, submitLoginForm, startSignup, expectLoginError, expectSignupError, expectNoSignupError, expectLoginFormVisible, isLoginEmailValid, isSignupEmailValid, expect{LoginForm,SignupForm,LoginError}WithinViewport |
+| `account.page.ts` | fillAccountDetails, createAccount, submitAccountForm, expectAccountCreated, expectAccountNotCreated, expectAccountDeleted, expectAccountForm, expectNoAccountForm, expectFormWithinViewport, continueToHome |
+| `products.page.ts` | goto, search, openCategory, openBrand, viewProduct, addProductToCart, cardName, cardPrice, cardAddToCart, cardViewProduct, expectHeading, expectProductsListed, expectProductCount, productCount, cardBoxes, expectCategoryAndBrandPanels, expectSearchFormWithinViewport |
+| `product-detail.page.ts` | goto, addToCart, openReviewForm, submitReview, submitEmptyReview, expectProductDetails, expectReviewSubmitted, expectReviewNotSubmitted, expectWriteReviewTabWithinViewport, expectReviewFormWithinViewport |
+| `cart.page.ts` | goto, rowForProduct, removeProduct, clear, proceedToCheckout, expectProductCount, expectEmpty, expectCheckoutLoginGate, goToLoginFromCheckoutGate, expectCheckoutLoginGateWithinViewport |
+| `checkout.page.ts` | placeOrder, expectCheckoutDetails, expectOrderFormWithinViewport |
+| `payment.page.ts` | fillPaymentDetails, pay, expectFormWithinViewport |
+| `order-confirmation.page.ts` | expectOrderPlaced, expectOrderNotPlaced, expectActionsAvailable, downloadInvoice |
+| `contact-us.page.ts` | goto, submit, expectSubmitted, expectNotSubmitted, isEmailValid, expectFormWithinViewport |
+| `components/added-to-cart-modal.component.ts` | waitUntilVisible, goToCart, continueShopping, expectAddedConfirmation, expectClosed, expectModalWithinViewport, expectViewCartWithinViewport, expectContinueShoppingWithinViewport |
+| `components/subscription.component.ts` | subscribe, expectSubscribed, expectNotSubscribed, isEmailValid, expectFormWithinViewport, expectSuccessMessageWithinViewport |
 
 **Fixtures**: `fixtures/test-fixtures.ts` exposes each page as a fixture (`homePage`, `loginPage`, `accountPage`, `productsPage`, `productDetailPage`, `cartPage`, `checkoutPage`, `paymentPage`, `orderConfirmationPage`, `contactUsPage`). Specs import `test`/`expect` from here. `authTest` adds a logged-in session shared per worker (one account per worker, login once; fixture `account`), used by `tests/checkout/` (login is setup there). It also holds the note explaining why ad blocking was reverted.
 
-**Helpers** (`utils/helpers.ts`): `generateUniqueEmail`, `generatePassword`, `buildPaymentDetails`, `getNewUserDetails`, `registerNewUser` (UI), `registerNewUserViaApi` (fast setup), `buildApiAccountPayload`, `addFirstProductToCartAndCheckout`; ads: `installAdHandlers`, `waitForPage`; responsive: `RESPONSIVE_VIEWPORTS`, `expectNoHorizontalScroll`, `expectWithinViewport`.
+**Helpers** (`utils/helpers.ts`): `generateUniqueEmail`, `generatePassword`, `buildPaymentDetails`, `getNewUserDetails`, `registerNewUser` (UI), `registerNewUserViaApi` (fast setup, logged in), `createAccountViaApi` (API only, stays logged out), `buildApiAccountPayload`, `addFirstProductToCartAndCheckout`; ads: `installAdHandlers`, `waitForPage`; responsive: `RESPONSIVE_VIEWPORTS`, `expectNoHorizontalScroll`, `expectWithinViewport`.
 
-**Tags**: `@smoke` (8 tests: home, TC_AUTH_002, TC_PROD_004, TC_CART_002, TC_CHECKOUT_002, TC_CONTACT_001, TC_NEWS_001, TC_API_001) and `@critical` (the 30 cases with `Priority: High`). Scripts: `npm run test:smoke`, `npm run test:critical`.
+**Tags**: `@smoke` (10 tests: home, TC_AUTH_002, TC_AUTH_004, TC_PROD_004, TC_CART_002, TC_CHECKOUT_002, TC_CHECKOUT_003, TC_CONTACT_001, TC_NEWS_001, TC_API_001) and `@critical` (the 30 cases with `Priority: High`). Scripts: `npm run test:smoke`, `npm run test:critical`.
 
 **Test data**: `test-data/users.json` (`newUser`, no password). Passwords are generated per account (`generatePassword`); payment details come from `buildPaymentDetails` (card number from the `TEST_CARD_NUMBER` secret, generated CVC/expiry), and the paying tests turn off trace/video/screenshot. **Secrets**: local git-ignored `.env` (template `.env.example`, loaded by `playwright.config.ts`); Jenkins credential `test-card-number` (Secret text); GitHub Actions secret `TEST_CARD_NUMBER`. **API reference**: `postman/automation-exercise-api.postman_collection.json` + `postman/environments/`.
 
-**Config** (`playwright.config.ts`): `BASE_URL` env (default the live site), `fullyParallel`, CI: `retries: 2`, `workers: 1`; timeouts 30s test / 5s expect; trace on first retry, screenshot and video on failure; reporters `html`, `list`, `json` → `results.json`, `junit` → `results.xml`.
+**Config** (`playwright.config.ts`): `BASE_URL` env (default the live site), `fullyParallel`, `workers`: 2 local, 1 CI; `retries: 2` on CI only; timeouts 30s test / 5s expect; trace on first retry, screenshot and video on failure; reporters `html`, `list`, `json` → `results.json`, `junit` → `results.xml`.
 
 ## 4. Documentation chain
 
@@ -101,7 +102,7 @@ Human approval gates: scenario plan, test cases, code review, commit/push. Git r
 ## 7. CI and reporting (Jenkins, local machine)
 
 - `Jenkinsfile` triggers: daily `cron('H 8 * * *')`, and `pollSCM('H/5 * * * *')` so every push to `main` is built within ~5 minutes (Jenkins is on localhost, so no GitHub webhook); each build reports to Slack and Grafana. A trigger change takes effect after the first build that runs the new Jenkinsfile.
-- `Jenkinsfile`: `npm ci` → type check → lint + overview check → install browsers → `npx playwright test` → post: archive report, `publishHTML` (tab `PlaywrightReport`), `junit`, `node utils/report.js`, `slackSend`.
+- `Jenkinsfile`: `npm ci` → type check → lint + overview check → install browsers → `npx playwright test` chosen by the `TEST_SCOPE` parameter (`important` default = `@critical|@smoke` with responsive tests at 375px only, 34 of 104 tests, used by the daily and push builds; `feature` = only the `TEST_FILTER` folder or title pattern; `smoke`; `all`) → post: archive report, `publishHTML` (tab `PlaywrightReport`), `junit`, `node utils/report.js`, `slackSend`.
 - `utils/report.js`: reads `results.json`; (1) appends the run to SQLite `~/.test-history/history.db` (tables `runs`, `tests`); (2) writes `slack-attachments.json` (per-test cells with a deep link `PlaywrightReport/index.html#?testId=<id>`).
 - Slack channel `#qa-results`. Grafana `http://localhost:3000`, dashboard "Playwright test history" (`grafana/dashboard.json`), data source SQLite. Details: `claude/docs/grafana.md`.
 - Jenkins runs at `localhost:9090` with CSP relaxed by `~/.jenkins/init.groovy.d/relax-csp.groovy`; links work only on this machine.

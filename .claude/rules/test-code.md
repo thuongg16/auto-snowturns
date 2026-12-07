@@ -6,7 +6,8 @@ Rules marked **[lint]** are enforced by `npm run lint` (`eslint.config.mjs`); th
 
 - Specs import `test` and `expect` from `fixtures/test-fixtures.ts`, not from `@playwright/test`, and receive Page Objects as fixtures (`async ({ page, loginPage, homePage }) => ...`).
 - Page interaction and locators live in Page Objects (`src/pages/*.page.ts`); specs describe behaviour. A new page gets a new class plus a fixture entry in `fixtures/test-fixtures.ts`.
-- Page Object pattern (see `src/pages/login.page.ts`): `readonly page`, `readonly` Locator fields assigned in the constructor, action methods (`goto()`, `login()`), and `expect…()` methods for reusable assertions.
+- Page Object pattern (see `src/pages/login.page.ts`): `extends BasePage` (which holds the `protected` `page`), `private readonly` Locator fields assigned in the constructor, action methods (`goto()`, `login()`), and `expect…()` methods for reusable assertions.
+- Encapsulation (review-only): a spec never builds locators (`page.locator`, `page.getByRole`, ...): every locator lives in a Page Object. Behaviour a spec repeats (a sequence of fills and clicks, or the same assertion on a Page Object locator) becomes a Page Object method named after the user's action (`login`, `addToCart`, `expectLoginError`), not after the element (`clickLoginButton`). A spec needing an assertion no method offers is the signal to add an `expect…()` method. Every Page Object locator is `private readonly`, and so is `page` (`protected` in `BasePage`, which every Page Object extends): a spec reads state through `expect…()` methods or methods that return a value (`isEmailValid()`, `productCount()`), never through a locator. A new spec that needs something no method offers adds a method to the Page Object (or to its component, for the cart modal and newsletter form).
 - Shared setup goes in `utils/helpers.ts`. Prefer API setup (`registerNewUserViaApi`) when the setup itself is not under test.
 
 ## Logged-in tests

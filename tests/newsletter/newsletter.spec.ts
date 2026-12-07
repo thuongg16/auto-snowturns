@@ -9,7 +9,7 @@ test('TC_NEWS_001 — Subscribe to the newsletter with a valid email on the home
   await homePage.goto();
   await homePage.subscription.subscribe(generateUniqueEmail('news_home'));
 
-  await expect(homePage.subscription.successMessage).toHaveText('You have been successfully subscribed!');
+  await homePage.subscription.expectSubscribed();
 });
 
 test('TC_NEWS_002 — Subscribe to the newsletter with a valid email on the cart page', async ({
@@ -18,16 +18,14 @@ test('TC_NEWS_002 — Subscribe to the newsletter with a valid email on the cart
   await cartPage.goto();
   await cartPage.subscription.subscribe(generateUniqueEmail('news_cart'));
 
-  await expect(cartPage.subscription.successMessage).toHaveText('You have been successfully subscribed!');
+  await cartPage.subscription.expectSubscribed();
 });
 
 test('TC_NEWS_N01 — Attempt to subscribe with an invalid email format', async ({ homePage }) => {
   await homePage.goto();
   await homePage.subscription.subscribe('not-an-email');
 
-  await expect(homePage.subscription.successMessage).toBeHidden();
-  const isEmailFieldValid = await homePage.subscription.emailInput.evaluate(
-    (el: HTMLInputElement) => el.validity.valid,
-  );
+  await homePage.subscription.expectNotSubscribed();
+  const isEmailFieldValid = await homePage.subscription.isEmailValid();
   expect(isEmailFieldValid).toBe(false);
 });

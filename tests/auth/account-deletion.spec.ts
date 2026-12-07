@@ -5,7 +5,7 @@ import { generateUniqueEmail, registerNewUserViaApi } from '../../utils/helpers'
 // Registration isn't under test here, so accounts are created via the API and
 // logged in through the UI (see registerNewUserViaApi).
 
-test('TC_AUTH_004 — Delete account while authenticated', async ({
+test('TC_AUTH_004 — Delete account while authenticated', { tag: ['@smoke'] }, async ({
   page,
   homePage,
   loginPage,
@@ -45,5 +45,5 @@ test('TC_AUTH_N09 — Login attempt using deleted account credentials', async ({
   await loginPage.login(email, password);
 
   await expect(page).toHaveURL(/\/login$/);
-  await expect(loginPage.loginErrorMessage).toBeVisible();
+  await loginPage.expectLoginError();
 });

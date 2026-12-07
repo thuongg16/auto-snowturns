@@ -11,7 +11,7 @@ pipeline {
 
     triggers {
         // Once a day; 'H' lets Jenkins pick the minute within the 8am hour to spread load.
-        cron('H 8 * * *')
+        cron('H 10 * * *')
         // After every push to main: Jenkins runs on localhost, so GitHub cannot reach it with a
         // webhook; instead it checks the repo every 5 minutes and builds only when there are
         // new commits (no new commit = no build, no Slack message).
@@ -20,6 +20,15 @@ pipeline {
 
     options {
         timeout(time: 30, unit: 'MINUTES')
+    }
+
+    // Scheduled and push-triggered builds take the defaults: the important tests only, because the
+    // shared demo site answers 503 "queue full" under load. "Build with Parameters" picks another run.
+    parameters {
+        choice(name: 'TEST_SCOPE', choices: ['important', 'feature', 'smoke', 'all'],
+               description: 'important = @critical + @smoke, responsive at 375px only (daily run) | feature = only TEST_FILTER | smoke = @smoke | all = every test')
+        string(name: 'TEST_FILTER', defaultValue: '',
+               description: 'Only for TEST_SCOPE=feature. A folder (tests/cart) or a title pattern (TC_CART_ or TC_CART_002|TC_CART_003)')
     }
 
     stages {
@@ -50,7 +59,34 @@ pipeline {
 
         stage('Run Playwright tests') {
             steps {
-                sh 'npx playwright test'
+                script {
+                    def scope = params.TEST_SCOPE ?: 'important'
+                    if (scope == 'feature') {
+                        def filter = (params.TEST_FILTER ?: '').trim()
+                        if (!filter) {
+                            error('TEST_SCOPE=feature needs TEST_FILTER, e.g. tests/cart or TC_CART_')
+                        }
+                        // The value goes into a shell command: accept only path and test-title characters.
+                        if (!(filter ==~ /^[A-Za-z0-9_\/.|-]+$/)) {
+                            error("TEST_FILTER has characters that are not allowed: ${filter}")
+                        }
+                        // Single quotes: the shell, not Groovy, expands $FILTER.
+                        withEnv(["FILTER=${filter}"]) {
+                            if (filter.startsWith('tests/')) {
+                                sh 'npx playwright test "$FILTER"'
+                            } else {
+                                sh 'npx playwright test --grep "$FILTER"'
+                            }
+                        }
+                    } else if (scope == 'smoke') {
+                        sh 'npx playwright test --grep @smoke'
+                    } else if (scope == 'all') {
+                        sh 'npx playwright test'
+                    } else {
+                        // Responsive tests run at 3 widths; the daily run keeps only the 375px (phone) one.
+                        sh 'npx playwright test --grep "@critical|@smoke" --grep-invert "(768|1280)px"'
+                    }
+                }
             }
         }
     }

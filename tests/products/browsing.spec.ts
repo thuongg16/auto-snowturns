@@ -7,9 +7,8 @@ test('TC_PROD_001 — View all products on the Products page', { tag: ['@critica
   await homePage.goToProducts();
 
   await expect(page).toHaveURL(/\/products$/);
-  await expect(productsPage.productCards.first()).toBeVisible();
-  await expect(page.getByText('CATEGORY')).toBeVisible();
-  await expect(page.getByText('BRANDS')).toBeVisible();
+  await productsPage.expectProductsListed();
+  await productsPage.expectCategoryAndBrandPanels();
 });
 
 test('TC_PROD_002 — Browse products by category', { tag: ['@critical'] }, async ({ page, productsPage }) => {
@@ -17,7 +16,7 @@ test('TC_PROD_002 — Browse products by category', { tag: ['@critical'] }, asyn
   await productsPage.openCategory('Women', 'Dress');
 
   await expect(page).toHaveURL(/\/category_products\//);
-  await expect(productsPage.pageHeading).toContainText(/WOMEN.*Dress/i);
+  await productsPage.expectHeading(/WOMEN.*Dress/i);
 });
 
 test('TC_PROD_003 — Browse products by brand', async ({ page, productsPage }) => {
@@ -25,5 +24,5 @@ test('TC_PROD_003 — Browse products by brand', async ({ page, productsPage }) 
   await productsPage.openBrand('Polo');
 
   await expect(page).toHaveURL(/\/brand_products\/Polo/);
-  await expect(productsPage.pageHeading).toContainText(/BRAND.*Polo/i);
+  await productsPage.expectHeading(/BRAND.*Polo/i);
 });

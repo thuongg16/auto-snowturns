@@ -12,12 +12,7 @@ test('TC_PROD_005 — View individual product detail information', { tag: ['@cri
   await productsPage.viewProduct(0);
 
   await expect(page).toHaveURL(/\/product_details\/\d+/);
-  await expect(productDetailPage.productInfo).toContainText('Category:');
-  await expect(productDetailPage.productInfo).toContainText('Availability:');
-  await expect(productDetailPage.productInfo).toContainText('Condition:');
-  await expect(productDetailPage.productInfo).toContainText('Brand:');
-  await expect(productDetailPage.quantityInput).toBeVisible();
-  await expect(productDetailPage.addToCartButton).toBeVisible();
+  await productDetailPage.expectProductDetails();
 });
 
 test('TC_PROD_006 — Add a product to the cart with a specified quantity from the detail page', { tag: ['@critical'] }, async ({
@@ -29,12 +24,7 @@ test('TC_PROD_006 — Add a product to the cart with a specified quantity from t
 
   await productDetailPage.addToCart('4');
 
-  await expect(productDetailPage.addedToCartModal.container).toContainText('Added!');
-  await expect(productDetailPage.addedToCartModal.container).toContainText(
-    'Your product has been added to cart.',
-  );
-  await expect(productDetailPage.addedToCartModal.viewCartLink).toBeVisible();
-  await expect(productDetailPage.addedToCartModal.continueShoppingLink).toBeVisible();
+  await productDetailPage.addedToCartModal.expectAddedConfirmation();
 });
 
 test('TC_PROD_007 — Submit a product review with valid information', async ({
@@ -50,7 +40,7 @@ test('TC_PROD_007 — Submit a product review with valid information', async ({
     review: 'This is a great product for testing purposes.',
   });
 
-  await expect(productDetailPage.reviewSuccessMessage).toBeVisible();
+  await productDetailPage.expectReviewSubmitted();
 });
 
 test('TC_PROD_N02 — Submit a product review with missing required information', async ({
@@ -60,8 +50,7 @@ test('TC_PROD_N02 — Submit a product review with missing required information'
   await productsPage.goto();
   await productsPage.viewProduct(0);
 
-  await productDetailPage.writeReviewTab.click();
-  await productDetailPage.reviewSubmitButton.click();
+  await productDetailPage.submitEmptyReview();
 
-  await expect(productDetailPage.reviewSuccessMessage).toBeHidden();
+  await productDetailPage.expectReviewNotSubmitted();
 });

@@ -1,4 +1,5 @@
-import { Page, Locator } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
+import { BasePage } from './base.page';
 
 export type ContactDetails = {
   name?: string;
@@ -8,17 +9,16 @@ export type ContactDetails = {
 };
 
 /** The Contact Us page (`/contact_us`). */
-export class ContactUsPage {
-  readonly page: Page;
-  readonly nameInput: Locator;
-  readonly emailInput: Locator;
-  readonly subjectInput: Locator;
-  readonly messageInput: Locator;
-  readonly submitButton: Locator;
-  readonly successMessage: Locator;
+export class ContactUsPage extends BasePage {
+  private readonly nameInput: Locator;
+  private readonly emailInput: Locator;
+  private readonly subjectInput: Locator;
+  private readonly messageInput: Locator;
+  private readonly submitButton: Locator;
+  private readonly successMessage: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.nameInput = page.locator('input[name="name"]');
     this.emailInput = page.locator('input[name="email"]');
     this.subjectInput = page.locator('input[name="subject"]');
@@ -32,7 +32,7 @@ export class ContactUsPage {
   }
 
   async goto() {
-    await this.page.goto('/contact_us', { waitUntil: 'domcontentloaded' });
+    await this.open('/contact_us');
   }
 
   /**
@@ -48,5 +48,28 @@ export class ContactUsPage {
 
     this.page.once('dialog', (dialog) => dialog.accept());
     await this.submitButton.click();
+  }
+
+  async expectSubmitted() {
+    await expect(this.successMessage).toBeVisible();
+  }
+
+  async expectNotSubmitted() {
+    await expect(this.successMessage).toBeHidden();
+  }
+
+  /** HTML5 validity of the email field (false when empty or malformed). */
+  async isEmailValid(): Promise<boolean> {
+    return this.emailInput.evaluate((el: HTMLInputElement) => el.validity.valid);
+  }
+
+  async expectFormWithinViewport() {
+    await this.expectAllWithinViewport([
+      this.nameInput,
+      this.emailInput,
+      this.subjectInput,
+      this.messageInput,
+      this.submitButton,
+    ]);
   }
 }

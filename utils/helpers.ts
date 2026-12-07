@@ -1,11 +1,11 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { Page, Locator, expect } from '@playwright/test';
+import { APIRequestContext, Page, Locator, expect } from '@playwright/test';
 import usersData from '../test-data/users.json';
-import { AccountPage, NewUserDetails } from '../src/pages/account.page';
-import { LoginPage } from '../src/pages/login.page';
-import { ProductsPage } from '../src/pages/products.page';
-import { CartPage } from '../src/pages/cart.page';
-import { PaymentDetails } from '../src/pages/payment.page';
+import type { AccountPage, NewUserDetails } from '../src/pages/account.page';
+import type { LoginPage } from '../src/pages/login.page';
+import type { ProductsPage } from '../src/pages/products.page';
+import type { CartPage } from '../src/pages/cart.page';
+import type { PaymentDetails } from '../src/pages/payment.page';
 
 /**
  * Generates a unique, clearly fictional email address for registration
@@ -76,12 +76,12 @@ export async function registerNewUser(
  * Adds the first listed product to the cart and proceeds to the checkout
  * page. Used by checkout tests, all of which start from this same state.
  */
-export async function addFirstProductToCartAndCheckout(productsPage: ProductsPage, cartPage: CartPage) {
+export async function addFirstProductToCartAndCheckout(page: Page, productsPage: ProductsPage, cartPage: CartPage) {
   await productsPage.goto();
   await productsPage.addProductToCart(0);
   await productsPage.addedToCartModal.goToCart();
   await cartPage.proceedToCheckout();
-  await waitForPage(productsPage.page, '**/checkout');
+  await waitForPage(page, '**/checkout');
 }
 
 /**
@@ -110,6 +110,17 @@ export function buildApiAccountPayload(email: string) {
     city: u.city,
     mobile_number: u.mobileNumber,
   };
+}
+
+/**
+ * Creates a new account via the API only: the browser stays logged out. For tests
+ * that log in themselves and only need an existing account as a precondition.
+ */
+export async function createAccountViaApi(request: APIRequestContext, name: string, email: string) {
+  const payload = { ...buildApiAccountPayload(email), name };
+  const response = await request.post('/api/createAccount', { form: payload });
+  expect((await response.json()).responseCode, 'createAccount responseCode').toBe(201);
+  return payload;
 }
 
 /**

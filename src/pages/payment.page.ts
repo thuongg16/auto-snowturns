@@ -1,4 +1,5 @@
 import { Page, Locator } from '@playwright/test';
+import { BasePage } from './base.page';
 
 export type PaymentDetails = {
   nameOnCard: string;
@@ -9,17 +10,16 @@ export type PaymentDetails = {
 };
 
 /** The payment page (`/payment`); no real payment is processed. */
-export class PaymentPage {
-  readonly page: Page;
-  readonly nameOnCardInput: Locator;
-  readonly cardNumberInput: Locator;
-  readonly cvcInput: Locator;
-  readonly expiryMonthInput: Locator;
-  readonly expiryYearInput: Locator;
-  readonly payButton: Locator;
+export class PaymentPage extends BasePage {
+  private readonly nameOnCardInput: Locator;
+  private readonly cardNumberInput: Locator;
+  private readonly cvcInput: Locator;
+  private readonly expiryMonthInput: Locator;
+  private readonly expiryYearInput: Locator;
+  private readonly payButton: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.nameOnCardInput = page.locator('[data-qa="name-on-card"]');
     this.cardNumberInput = page.locator('[data-qa="card-number"]');
     this.cvcInput = page.locator('[data-qa="cvc"]');
@@ -40,5 +40,16 @@ export class PaymentPage {
   async pay(details: Partial<PaymentDetails> = {}) {
     await this.fillPaymentDetails(details);
     await this.payButton.click();
+  }
+
+  async expectFormWithinViewport() {
+    await this.expectAllWithinViewport([
+      this.nameOnCardInput,
+      this.cardNumberInput,
+      this.cvcInput,
+      this.expiryMonthInput,
+      this.expiryYearInput,
+      this.payButton,
+    ]);
   }
 }

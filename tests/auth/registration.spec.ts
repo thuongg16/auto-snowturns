@@ -26,8 +26,7 @@ test('TC_AUTH_001 — Register a new user with valid information', { tag: ['@cri
 
   await accountPage.continueToHome();
   await homePage.expectLoggedInAs(name);
-  await expect(homePage.logoutLink).toBeVisible();
-  await expect(homePage.deleteAccountLink).toBeVisible();
+  await homePage.expectAccountLinksVisible();
 
   // Cross-check via the API, independently of the UI's own "success" claim,
   // that the account was actually persisted with the submitted data.
@@ -64,8 +63,8 @@ test('TC_AUTH_N01 — Register with an existing email address', async ({
 
   // The site redisplays the login/signup form (URL may read /signup) rather
   // than advancing to the account information form.
-  await expect(loginPage.signupErrorMessage).toBeVisible();
-  await expect(accountPage.firstNameInput).toBeHidden();
+  await loginPage.expectSignupError();
+  await accountPage.expectNoAccountForm();
 });
 
 test('TC_AUTH_N02 — Register with missing required information', { tag: ['@critical'] }, async ({ page, loginPage, accountPage }) => {
@@ -77,10 +76,10 @@ test('TC_AUTH_N02 — Register with missing required information', { tag: ['@cri
 
   // Password, First/Last Name, Address, State, City, Zipcode, Mobile Number
   // are intentionally left blank; Country is left at its default value.
-  await accountPage.createAccountButton.click();
+  await accountPage.submitAccountForm();
 
   await expect(page).toHaveURL(/\/signup$/);
-  await expect(accountPage.accountCreatedHeading).toBeHidden();
+  await accountPage.expectAccountNotCreated();
 });
 
 test('TC_AUTH_N03 — Register with an invalid (malformed) email format', async ({ page, loginPage }) => {
@@ -88,9 +87,7 @@ test('TC_AUTH_N03 — Register with an invalid (malformed) email format', async 
   await loginPage.startSignup('QA Malformed Email', 'not-an-email');
 
   await expect(page).toHaveURL(/\/login$/);
-  const isEmailFieldValid = await loginPage.signupEmailInput.evaluate(
-    (el: HTMLInputElement) => el.validity.valid,
-  );
+  const isEmailFieldValid = await loginPage.isSignupEmailValid();
   expect(isEmailFieldValid).toBe(false);
 });
 
@@ -100,10 +97,10 @@ test('TC_AUTH_N04 — Register with an empty password field', async ({ page, log
   await loginPage.goto();
   await loginPage.startSignup('QA Empty Password', email);
   await accountPage.fillAccountDetails({ ...newUserDetails, password: '' });
-  await accountPage.createAccountButton.click();
+  await accountPage.submitAccountForm();
 
   await expect(page).toHaveURL(/\/signup$/);
-  await expect(accountPage.accountCreatedHeading).toBeHidden();
+  await accountPage.expectAccountNotCreated();
 });
 
 test('TC_AUTH_E03 — Register with an existing email in a different letter case', async ({
@@ -122,6 +119,6 @@ test('TC_AUTH_E03 — Register with an existing email in a different letter case
   await loginPage.startSignup('QA Case Test', lowerCaseEmail.toUpperCase());
 
   await expect(page).toHaveURL(/\/signup$/);
-  await expect(loginPage.signupErrorMessage).toBeHidden();
-  await expect(accountPage.firstNameInput).toBeVisible();
+  await loginPage.expectNoSignupError();
+  await accountPage.expectAccountForm();
 });

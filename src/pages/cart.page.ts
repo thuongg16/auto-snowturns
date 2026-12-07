@@ -1,21 +1,22 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { expectWithinViewport } from '../../utils/helpers';
+import { BasePage } from './base.page';
 import { SubscriptionForm } from './components/subscription.component';
 
 /** The shopping cart page (`/view_cart`). */
-export class CartPage {
-  readonly page: Page;
-  readonly emptyCartMessage: Locator;
-  readonly cartRows: Locator;
-  readonly proceedToCheckoutLink: Locator;
+export class CartPage extends BasePage {
+  private readonly emptyCartMessage: Locator;
+  private readonly cartRows: Locator;
+  private readonly proceedToCheckoutLink: Locator;
   readonly subscription: SubscriptionForm;
 
   /** The "Register / Login account to proceed on checkout." gate shown to guests. */
-  readonly checkoutLoginGate: Locator;
-  readonly checkoutLoginGateMessage: Locator;
-  readonly checkoutLoginGateLink: Locator;
+  private readonly checkoutLoginGate: Locator;
+  private readonly checkoutLoginGateMessage: Locator;
+  private readonly checkoutLoginGateLink: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.emptyCartMessage = page.getByText('Cart is empty! Click here to buy products.');
     this.cartRows = page.locator('#cart_info tbody tr');
     this.proceedToCheckoutLink = page.locator('a:has-text("Proceed To Checkout")');
@@ -29,7 +30,7 @@ export class CartPage {
   }
 
   async goto() {
-    await this.page.goto('/view_cart', { waitUntil: 'domcontentloaded' });
+    await this.open('/view_cart');
   }
 
   async removeProduct(index = 0) {
@@ -52,7 +53,26 @@ export class CartPage {
     await this.proceedToCheckoutLink.click();
   }
 
-  rowForProduct(name: string) {
-    return this.cartRows.filter({ hasText: name });
+  async expectProductCount(count: number) {
+    await expect(this.cartRows).toHaveCount(count);
+  }
+
+  async expectEmpty() {
+    await expect(this.emptyCartMessage).toBeVisible();
+  }
+
+  /** A guest who proceeds to checkout sees the "Register / Login" gate with its link. */
+  async expectCheckoutLoginGate() {
+    await expect(this.checkoutLoginGateMessage).toBeVisible();
+    await expect(this.checkoutLoginGateLink).toBeVisible();
+  }
+
+  async goToLoginFromCheckoutGate() {
+    await this.checkoutLoginGateLink.click();
+  }
+
+  async expectCheckoutLoginGateWithinViewport() {
+    await expectWithinViewport(this.checkoutLoginGate, { clickable: false });
+    await expectWithinViewport(this.checkoutLoginGateLink);
   }
 }

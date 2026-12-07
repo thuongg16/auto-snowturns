@@ -8,8 +8,8 @@ test('TC_PROD_004 — Search for products using a valid keyword', { tag: ['@smok
   await productsPage.search('Dress');
 
   await expect(page).toHaveURL(/\/products\?search=Dress/);
-  await expect(productsPage.pageHeading).toHaveText(/searched products/i);
-  await expect(productsPage.productCards.first()).toBeVisible();
+  await productsPage.expectHeading(/searched products/i);
+  await productsPage.expectProductsListed();
 });
 
 test('TC_PROD_N01 — Search for products using a keyword with no matching results', async ({
@@ -18,16 +18,16 @@ test('TC_PROD_N01 — Search for products using a keyword with no matching resul
   await productsPage.goto();
   await productsPage.search('zzzznoproduct123');
 
-  await expect(productsPage.pageHeading).toHaveText(/searched products/i);
-  await expect(productsPage.productCards).toHaveCount(0);
+  await productsPage.expectHeading(/searched products/i);
+  await productsPage.expectProductCount(0);
 });
 
 test('TC_PROD_E01 — Search using an empty search term', async ({ page, productsPage }) => {
   await productsPage.goto();
-  const totalProductCount = await productsPage.productCards.count();
+  const totalProductCount = await productsPage.productCount();
 
   await productsPage.search('');
 
   await expect(page).toHaveURL(/\/products\?search=$/);
-  await expect(productsPage.productCards).toHaveCount(totalProductCount);
+  await productsPage.expectProductCount(totalProductCount);
 });

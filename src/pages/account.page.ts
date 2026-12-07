@@ -1,4 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { BasePage } from './base.page';
 
 /** Fields collected on the account information step (`/signup`). */
 export type NewUserDetails = {
@@ -24,30 +25,28 @@ export type NewUserDetails = {
  * account deletion confirmation (`/delete_account`). Triggering
  * logout/delete navigation is HomePage's responsibility.
  */
-export class AccountPage {
-  readonly page: Page;
-
+export class AccountPage extends BasePage {
   // readonly titleRadio: Locator;
-  readonly passwordInput: Locator;
-  readonly dayOfBirthSelect: Locator;
-  readonly monthOfBirthSelect: Locator;
-  readonly yearOfBirthSelect: Locator;
-  readonly firstNameInput: Locator;
-  readonly lastNameInput: Locator;
-  readonly address1Input: Locator;
-  readonly countrySelect: Locator;
-  readonly stateInput: Locator;
-  readonly cityInput: Locator;
-  readonly zipcodeInput: Locator;
-  readonly mobileNumberInput: Locator;
-  readonly createAccountButton: Locator;
+  private readonly passwordInput: Locator;
+  private readonly dayOfBirthSelect: Locator;
+  private readonly monthOfBirthSelect: Locator;
+  private readonly yearOfBirthSelect: Locator;
+  private readonly firstNameInput: Locator;
+  private readonly lastNameInput: Locator;
+  private readonly address1Input: Locator;
+  private readonly countrySelect: Locator;
+  private readonly stateInput: Locator;
+  private readonly cityInput: Locator;
+  private readonly zipcodeInput: Locator;
+  private readonly mobileNumberInput: Locator;
+  private readonly createAccountButton: Locator;
 
-  readonly accountCreatedHeading: Locator;
-  readonly accountDeletedHeading: Locator;
-  readonly continueButton: Locator;
+  private readonly accountCreatedHeading: Locator;
+  private readonly accountDeletedHeading: Locator;
+  private readonly continueButton: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
 
     // this.titleRadio = page.locator('#id_gender1');
     this.passwordInput = page.locator('[data-qa="password"]');
@@ -98,6 +97,42 @@ export class AccountPage {
 
   async expectAccountDeleted() {
     await expect(this.accountDeletedHeading).toBeVisible();
+  }
+
+  /** The account information form is displayed (the signup step was accepted). */
+  async expectAccountForm() {
+    await expect(this.firstNameInput).toBeVisible();
+  }
+
+  async expectNoAccountForm() {
+    await expect(this.firstNameInput).toBeHidden();
+  }
+
+  /** Submits the account information form as it is (used to check required-field validation). */
+  async submitAccountForm() {
+    await this.createAccountButton.click();
+  }
+
+  async expectAccountNotCreated() {
+    await expect(this.accountCreatedHeading).toBeHidden();
+  }
+
+  async expectFormWithinViewport() {
+    await this.expectAllWithinViewport([
+      this.passwordInput,
+      this.dayOfBirthSelect,
+      this.monthOfBirthSelect,
+      this.yearOfBirthSelect,
+      this.firstNameInput,
+      this.lastNameInput,
+      this.address1Input,
+      this.countrySelect,
+      this.stateInput,
+      this.cityInput,
+      this.zipcodeInput,
+      this.mobileNumberInput,
+      this.createAccountButton,
+    ]);
   }
 
   /** Used on both the account-created and account-deleted confirmation pages. */

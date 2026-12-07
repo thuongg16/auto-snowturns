@@ -15,6 +15,15 @@ export default tseslint.config(
     },
   },
   {
+    // A forgotten `await` on page.click(), page.goto() or a Page Object method lets the test
+    // run ahead of the browser (flaky) or skip a failing step. Needs type information.
+    files: ['tests/**/*.ts', 'src/**/*.ts', 'fixtures/**/*.ts', 'utils/**/*.ts'],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
+  {
     // Plain Node scripts run by the CI pipeline (e.g. utils/report.js) are CommonJS.
     files: ['**/*.js'],
     languageOptions: { sourceType: 'commonjs' },

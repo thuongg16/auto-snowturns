@@ -13,6 +13,5 @@ test('TC_AUTH_003 — Logout from an authenticated session', { tag: ['@critical'
 
   await expect(page).toHaveURL(/\/login$/);
   await homePage.expectLoggedOut();
-  await expect(loginPage.loginEmailInput).toBeVisible();
-  await expect(loginPage.loginPasswordInput).toBeVisible();
+  await loginPage.expectLoginFormVisible();
 });

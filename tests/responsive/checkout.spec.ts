@@ -4,7 +4,6 @@ import {
   addFirstProductToCartAndCheckout,
   buildPaymentDetails,
   expectNoHorizontalScroll,
-  expectWithinViewport,
   waitForPage,
 } from '../../utils/helpers';
 
@@ -36,29 +35,17 @@ for (const viewport of RESPONSIVE_VIEWPORTS) {
       test.fail(viewport.width === 768, 'Site defect: payment form fields overlap at 768px');
       // The cart is kept in the shared session; start from exactly one product.
       await cartPage.clear();
-      await addFirstProductToCartAndCheckout(productsPage, cartPage);
+      await addFirstProductToCartAndCheckout(page, productsPage, cartPage);
 
       await expectNoHorizontalScroll(page);
       // The order table may scroll inside its box (accepted on phones); the box must fit.
-      await expectWithinViewport(checkoutPage.orderReviewBox, { clickable: false });
-      for (const control of [checkoutPage.commentTextarea, checkoutPage.placeOrderLink]) {
-        await expectWithinViewport(control);
-      }
+      await checkoutPage.expectOrderFormWithinViewport();
 
       await checkoutPage.placeOrder();
       await waitForPage(page, '**/payment');
 
       await expectNoHorizontalScroll(page);
-      for (const control of [
-        paymentPage.nameOnCardInput,
-        paymentPage.cardNumberInput,
-        paymentPage.cvcInput,
-        paymentPage.expiryMonthInput,
-        paymentPage.expiryYearInput,
-        paymentPage.payButton,
-      ]) {
-        await expectWithinViewport(control);
-      }
+      await paymentPage.expectFormWithinViewport();
 
       await paymentPage.pay(buildPaymentDetails(account.name));
       await waitForPage(page, '**/payment_done/**');

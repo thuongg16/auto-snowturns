@@ -1,17 +1,17 @@
-import { Page, Locator } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
+import { BasePage } from './base.page';
 import { AddedToCartModal } from './components/added-to-cart-modal.component';
 
 /** The "All Products" listing page (`/products`), including search, category/brand navigation. */
-export class ProductsPage {
-  readonly page: Page;
-  readonly searchInput: Locator;
-  readonly searchButton: Locator;
-  readonly productCards: Locator;
-  readonly pageHeading: Locator;
+export class ProductsPage extends BasePage {
+  private readonly searchInput: Locator;
+  private readonly searchButton: Locator;
+  private readonly productCards: Locator;
+  private readonly pageHeading: Locator;
   readonly addedToCartModal: AddedToCartModal;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.searchInput = page.locator('#search_product');
     this.searchButton = page.locator('#submit_search');
     this.productCards = page.locator('.product-image-wrapper');
@@ -20,7 +20,7 @@ export class ProductsPage {
   }
 
   async goto() {
-    await this.page.goto('/products', { waitUntil: 'domcontentloaded' });
+    await this.open('/products');
   }
 
   async search(term: string) {
@@ -64,5 +64,42 @@ export class ProductsPage {
     await card.hover();
     await card.locator('a:has-text("Add to cart")').first().click();
     await this.addedToCartModal.waitUntilVisible();
+  }
+
+  /** The page title (e.g. "Searched Products", "Women - Dress Products") matches `pattern`. */
+  async expectHeading(pattern: RegExp) {
+    await expect(this.pageHeading).toContainText(pattern);
+  }
+
+  /** The category and brand navigation panels are shown. */
+  async expectCategoryAndBrandPanels() {
+    await expect(this.page.getByText('CATEGORY')).toBeVisible();
+    await expect(this.page.getByText('BRANDS')).toBeVisible();
+  }
+
+  async expectProductsListed() {
+    await expect(this.productCards.first()).toBeVisible();
+  }
+
+  async expectProductCount(count: number) {
+    await expect(this.productCards).toHaveCount(count);
+  }
+
+  async productCount(): Promise<number> {
+    return this.productCards.count();
+  }
+
+  /** Position of every product card on the page, for layout checks. */
+  async cardBoxes(): Promise<{ left: number; right: number; top: number }[]> {
+    return this.productCards.evaluateAll((elements) =>
+      elements.map((element) => {
+        const box = element.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top };
+      }),
+    );
+  }
+
+  async expectSearchFormWithinViewport() {
+    await this.expectAllWithinViewport([this.searchInput, this.searchButton]);
   }
 }

@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures/test-fixtures';
-import { generatePassword, generateUniqueEmail, registerNewUserViaApi, waitForPage } from '../../utils/helpers';
+import { createAccountViaApi, generatePassword, generateUniqueEmail } from '../../utils/helpers';
 
 // docs/test-cases/auth.md — Section 1 (Happy: TC_AUTH_002), Section 2 (Negative: N05-N08),
 // Section 3 (Edge: E01, E02)
@@ -10,17 +10,13 @@ test.describe('login with a registered account', () => {
   let password: string;
 
   // Registration itself isn't under test here, so the account is created via
-  // the API (fast, and avoids the ad-heavy account information form) and the
-  // resulting session is logged back out, leaving each test to perform its
-  // own login attempt against a known, pre-existing account.
-  test.beforeEach(async ({ page, homePage, loginPage }) => {
+  // the API only (fast, no extra page loads on the shared site). The browser stays
+  // logged out, so each test performs its own login attempt against a known,
+  // pre-existing account.
+  test.beforeEach(async ({ request }) => {
     name = 'QA Login Test';
     email = generateUniqueEmail('auth_login');
-    ({ password } = await registerNewUserViaApi(page, loginPage, name, email));
-    await homePage.logout();
-    // Logout redirects to /login. Waiting for it makes a "queue full" logout fail here:
-    // otherwise the session survives and /login redirects the test to the home page.
-    await waitForPage(page, /\/login$/);
+    ({ password } = await createAccountViaApi(request, name, email));
   });
 
   test('TC_AUTH_002 — Login with valid credentials', { tag: ['@smoke', '@critical'] }, async ({ page, homePage, loginPage }) => {
@@ -29,9 +25,7 @@ test.describe('login with a registered account', () => {
 
     await expect(page).toHaveURL(/automationexercise\.com\/?$/);
     await homePage.expectLoggedInAs(name);
-    await expect(homePage.logoutLink).toBeVisible();
-    await expect(homePage.deleteAccountLink).toBeVisible();
-    await expect(homePage.signupLoginLink).toBeHidden();
+    await homePage.expectLoggedInMenu();
   });
 
   test('TC_AUTH_N06 — Login with a registered email and an incorrect password', { tag: ['@critical'] }, async ({
@@ -42,7 +36,7 @@ test.describe('login with a registered account', () => {
     await loginPage.login(email, 'WrongPassword1!');
 
     await expect(page).toHaveURL(/\/login$/);
-    await expect(loginPage.loginErrorMessage).toBeVisible();
+    await loginPage.expectLoginError();
   });
 
   test('TC_AUTH_E01 — Login with the registered email in different letter case', async ({
@@ -53,7 +47,7 @@ test.describe('login with a registered account', () => {
     await loginPage.login(email.toUpperCase(), password);
 
     await expect(page).toHaveURL(/\/login$/);
-    await expect(loginPage.loginErrorMessage).toBeVisible();
+    await loginPage.expectLoginError();
   });
 
   test('TC_AUTH_E02 — Login with leading and trailing whitespace in the email field', async ({
@@ -82,7 +76,7 @@ test.describe('login without a matching account', () => {
     await loginPage.login(generateUniqueEmail('no_such_user'), 'RandomPass999!');
 
     await expect(page).toHaveURL(/\/login$/);
-    await expect(loginPage.loginErrorMessage).toBeVisible();
+    await loginPage.expectLoginError();
     await homePage.expectLoggedOut();
   });
 
@@ -90,16 +84,14 @@ test.describe('login without a matching account', () => {
     await loginPage.login(generateUniqueEmail('unregistered'), generatePassword());
 
     await expect(page).toHaveURL(/\/login$/);
-    await expect(loginPage.loginErrorMessage).toBeVisible();
+    await loginPage.expectLoginError();
   });
 
   test('TC_AUTH_N08 — Login with missing required credentials', async ({ page, loginPage }) => {
-    await loginPage.loginButton.click();
+    await loginPage.submitLoginForm();
 
     await expect(page).toHaveURL(/\/login$/);
-    const isEmailFieldValid = await loginPage.loginEmailInput.evaluate(
-      (el: HTMLInputElement) => el.validity.valid,
-    );
+    const isEmailFieldValid = await loginPage.isLoginEmailValid();
     expect(isEmailFieldValid).toBe(false);
   });
 });

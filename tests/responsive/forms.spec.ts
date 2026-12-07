@@ -3,7 +3,6 @@ import {
   RESPONSIVE_VIEWPORTS,
   buildApiAccountPayload,
   expectNoHorizontalScroll,
-  expectWithinViewport,
   generateUniqueEmail,
   getNewUserDetails,
 } from '../../utils/helpers';
@@ -25,9 +24,7 @@ for (const viewport of RESPONSIVE_VIEWPORTS) {
       await request.post('/api/createAccount', { form: account });
 
       await loginPage.goto();
-      for (const control of [loginPage.loginEmailInput, loginPage.loginPasswordInput, loginPage.loginButton]) {
-        await expectWithinViewport(control);
-      }
+      await loginPage.expectLoginFormWithinViewport();
 
       await loginPage.login(account.email, account.password);
       await homePage.expectLoggedInAs(account.name);
@@ -39,30 +36,12 @@ for (const viewport of RESPONSIVE_VIEWPORTS) {
       accountPage,
     }) => {
       await loginPage.goto();
-      for (const control of [loginPage.signupNameInput, loginPage.signupEmailInput, loginPage.signupButton]) {
-        await expectWithinViewport(control);
-      }
+      await loginPage.expectSignupFormWithinViewport();
 
       await loginPage.startSignup('QA Responsive', generateUniqueEmail('resp_signup'));
       await expect(page).toHaveURL(/\/signup$/);
 
-      for (const control of [
-        accountPage.passwordInput,
-        accountPage.dayOfBirthSelect,
-        accountPage.monthOfBirthSelect,
-        accountPage.yearOfBirthSelect,
-        accountPage.firstNameInput,
-        accountPage.lastNameInput,
-        accountPage.address1Input,
-        accountPage.countrySelect,
-        accountPage.stateInput,
-        accountPage.cityInput,
-        accountPage.zipcodeInput,
-        accountPage.mobileNumberInput,
-        accountPage.createAccountButton,
-      ]) {
-        await expectWithinViewport(control);
-      }
+      await accountPage.expectFormWithinViewport();
       await expectNoHorizontalScroll(page);
 
       await accountPage.createAccount(getNewUserDetails());
@@ -73,43 +52,33 @@ for (const viewport of RESPONSIVE_VIEWPORTS) {
       await loginPage.goto();
       await loginPage.login(generateUniqueEmail('resp_n01'), 'WrongPass123!');
 
-      await expectWithinViewport(loginPage.loginErrorMessage, { clickable: false });
+      await loginPage.expectLoginErrorWithinViewport();
       await expect(page).toHaveURL(/\/login$/);
     });
 
     test('TC_RESP_008 — Product search form can be used', async ({ productsPage }) => {
       await productsPage.goto();
-      await expectWithinViewport(productsPage.searchInput);
-      await expectWithinViewport(productsPage.searchButton);
+      await productsPage.expectSearchFormWithinViewport();
 
       await productsPage.search('Top');
 
-      await expect(productsPage.pageHeading).toHaveText(/searched products/i);
-      await expect(productsPage.productCards.first()).toBeVisible();
+      await productsPage.expectHeading(/searched products/i);
+      await productsPage.expectProductsListed();
     });
 
     test('TC_RESP_009 — Newsletter subscription form can be used', async ({ homePage }) => {
       await homePage.goto();
-      await expectWithinViewport(homePage.subscription.emailInput);
-      await expectWithinViewport(homePage.subscription.subscribeButton);
+      await homePage.subscription.expectFormWithinViewport();
 
       await homePage.subscription.subscribe(generateUniqueEmail('resp_news'));
 
-      await expect(homePage.subscription.successMessage).toHaveText('You have been successfully subscribed!');
-      await expectWithinViewport(homePage.subscription.successMessage, { clickable: false });
+      await homePage.subscription.expectSubscribed();
+      await homePage.subscription.expectSuccessMessageWithinViewport();
     });
 
     test('TC_RESP_010 — Contact Us form can be filled and submitted', async ({ contactUsPage }) => {
       await contactUsPage.goto();
-      for (const control of [
-        contactUsPage.nameInput,
-        contactUsPage.emailInput,
-        contactUsPage.subjectInput,
-        contactUsPage.messageInput,
-        contactUsPage.submitButton,
-      ]) {
-        await expectWithinViewport(control);
-      }
+      await contactUsPage.expectFormWithinViewport();
 
       await contactUsPage.submit({
         name: 'QA Responsive',
@@ -118,21 +87,14 @@ for (const viewport of RESPONSIVE_VIEWPORTS) {
         message: `Layout test at ${viewport.width}px`,
       });
 
-      await expect(contactUsPage.successMessage).toBeVisible();
+      await contactUsPage.expectSubmitted();
     });
 
     test('TC_RESP_011 — Product review form can be filled and submitted', async ({ productDetailPage }) => {
       await productDetailPage.goto(1);
-      await expectWithinViewport(productDetailPage.writeReviewTab);
-      await productDetailPage.writeReviewTab.click();
-      for (const control of [
-        productDetailPage.reviewNameInput,
-        productDetailPage.reviewEmailInput,
-        productDetailPage.reviewTextInput,
-        productDetailPage.reviewSubmitButton,
-      ]) {
-        await expectWithinViewport(control);
-      }
+      await productDetailPage.expectWriteReviewTabWithinViewport();
+      await productDetailPage.openReviewForm();
+      await productDetailPage.expectReviewFormWithinViewport();
 
       await productDetailPage.submitReview({
         name: 'QA Responsive',
@@ -140,7 +102,7 @@ for (const viewport of RESPONSIVE_VIEWPORTS) {
         review: 'Responsive review',
       });
 
-      await expect(productDetailPage.reviewSuccessMessage).toBeVisible();
+      await productDetailPage.expectReviewSubmitted();
     });
   });
 }
