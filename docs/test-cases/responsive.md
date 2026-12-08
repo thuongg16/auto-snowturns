@@ -28,7 +28,7 @@ Every case is executed three times, once per supported viewport: 375 × 812 (pho
 ### TC_RESP_002 — Main menu links are visible, uncovered and open their pages
 
 - Type: Happy
-- Priority: High
+- Priority: Medium
 - Scenario: RESP-S02
 - Preconditions: Browser viewport set to the width under test; tester is not logged in.
 - Test Data: Menu links Home, Products, Cart, Signup / Login, Test Cases, API Testing, Contact us.
