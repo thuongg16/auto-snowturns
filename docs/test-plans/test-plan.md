@@ -85,14 +85,14 @@ Testing combines manual test design with automated execution to balance thorough
 
 **Manual vs. automated split:**
 - Manual testing covers initial exploration, one-off/exploratory checks, and scenarios not worth automating (e.g., highly visual or rarely-changing content).
-- Automation covers repeatable, high-value regression flows: registration, login/logout, search, cart operations, checkout, and API endpoint contracts.
+- Automation covers repeatable, high-value regression flows: registration, login/logout, search, cart operations, checkout, one end-to-end customer journey (register → login → add to cart → checkout → pay), and API endpoint contracts.
 
 ## 6. Test Levels
 
 - **UI / functional testing** — primary focus; validates user-facing behavior through the browser.
 - **API testing** — validates the public REST endpoints as an independent layer, checking status codes and response payloads.
 - **Integration-level considerations** — where UI actions depend on backend state (e.g., an item added via API appearing in the UI cart, if verifiable), basic consistency checks may be included, but this project does not perform dedicated backend/integration testing beyond what the public API exposes.
-- **End-to-end testing** — key user journeys (e.g., register → login → add to cart → checkout → order confirmation) are tested end-to-end through the UI.
+- **End-to-end testing** — key user journeys (e.g., register → login → add to cart → checkout → order confirmation) are tested end-to-end through the UI (the full purchase journey is one test, TC_E2E_001 in `tests/e2e/`, with its own account).
 
 Performance, load, and security/penetration testing are explicitly not part of this test plan's scope, beyond incidental observations noted during functional testing.
 

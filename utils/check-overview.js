@@ -23,7 +23,7 @@ function specFiles(dir) {
 const allSpecs = specFiles('tests').map(read).join('\n');
 
 // ---- feature inventory: | `cart.md` | CART | 5 | 5 | 5 | ... |
-const rows = [...overview.matchAll(/^\| `([a-z0-9-]+)\.md` \| ([A-Z]+) \| (\d+) \| (\d+) \| (\d+) \|/gm)];
+const rows = [...overview.matchAll(/^\| `([a-z0-9-]+)\.md` \| ([A-Z0-9]+) \| (\d+) \| (\d+) \| (\d+) \|/gm)];
 const listed = new Set(rows.map((r) => r[1]));
 
 for (const [, feature, area, scen, cases, auto] of rows) {
@@ -51,7 +51,7 @@ for (const file of fs.readdirSync('docs/test-scenarios')) {
 }
 
 // ---- tags: "`@smoke` (8 tests" and "`@critical` (the 22 cases"
-for (const tag of ['smoke', 'critical']) {
+for (const tag of ['smoke', 'critical', 'e2e']) {
   const m = overview.match(new RegExp('`@' + tag + '` \\((?:the )?(\\d+)'));
   const actual = count(allSpecs, new RegExp(`tag: \\[[^\\]]*'@${tag}'`, 'g'));
   if (!m) errors.push(`@${tag}: count not found in the overview`);
@@ -76,11 +76,11 @@ if (errors.length) {
 const cases = new Map();
 for (const file of fs.readdirSync('docs/test-cases').filter((f) => f.endsWith('.md'))) {
   for (const block of read(`docs/test-cases/${file}`).split(/^### (?=TC_)/m).slice(1)) {
-    const [, id, title] = block.match(/^(TC_[A-Z]+_[A-Z0-9]+) — (.+)/) || [];
+    const [, id, title] = block.match(/^(TC_[A-Z0-9]+_[A-Z0-9]+) — (.+)/) || [];
     if (id) cases.set(id, { file, title: title.trim(), high: /^- Priority: High\b/m.test(block) });
   }
 }
-const testTitle = /\btest\(\s*(['"`])(TC_[A-Z]+_[A-Z0-9]+) — ((?:\\.|(?!\1).)*)\1\s*(?:,\s*\{\s*tag:\s*\[([^\]]*)\])?/g;
+const testTitle = /\btest\(\s*(['"`])(TC_[A-Z0-9]+_[A-Z0-9]+) — ((?:\\.|(?!\1).)*)\1\s*(?:,\s*\{\s*tag:\s*\[([^\]]*)\])?/g;
 const trace = [];
 for (const spec of specFiles('tests')) {
   for (const [, , id, rawTitle, tags = ''] of read(spec).matchAll(testTitle)) {

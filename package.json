@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test:smoke": "playwright test --grep @smoke",
     "test:critical": "playwright test --grep @critical",
+    "test:e2e": "playwright test --grep @e2e",
     "check:overview": "node utils/check-overview.js"
   },
   "keywords": [],

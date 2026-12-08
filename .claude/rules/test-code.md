@@ -30,6 +30,7 @@ Tags select groups of tests (`npx playwright test --grep @smoke`). Only these ta
 |---|---|---|
 | `@critical` | the test case has `Priority: High` in `docs/test-cases/` | add or remove it whenever the doc's priority changes |
 | `@smoke` | one fast main flow per feature, to check the site is up | curated list; add only when a new feature has no smoke test |
+| `@e2e` | a long customer journey across several features in one test, with its own account (`tests/e2e/`) | only for such journeys; not combined with `@smoke`, because they are slow |
 
 Syntax: `test('TC_AUTH_002 — Login with valid credentials', { tag: ['@smoke', '@critical'] }, async ({ ... }) => { ... })`.
 Do not invent new tags without the user's agreement; filter by TC ID (`-g "TC_CART_"`) or folder instead.

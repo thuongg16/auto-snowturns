@@ -16,7 +16,7 @@ TC="${1:-}"
 LIMIT="${2:-20}"
 DB="${TEST_HISTORY_DB:-$HOME/.test-history/history.db}"
 
-if [[ ! "$TC" =~ ^TC_[A-Z]+_[A-Z0-9]+$ ]]; then
+if [[ ! "$TC" =~ ^TC_[A-Z0-9]+_[A-Z0-9]+$ ]]; then
   echo "usage: $0 <TC ID, e.g. TC_RESP_006> [builds]" >&2
   exit 2
 fi

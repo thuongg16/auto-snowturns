@@ -38,8 +38,9 @@ npx playwright install
 ```bash
 npm test                 # run the full suite (api + chromium projects)
 npm run test:headed      # run with browser UI visible
-npm run test:smoke       # 8 fast main-flow tests (@smoke)
+npm run test:smoke       # 10 fast main-flow tests (@smoke)
 npm run test:critical    # tests whose test case is Priority High (@critical)
+npm run test:e2e         # the end-to-end customer journey (@e2e)
 npm run report            # open the last HTML report
 npm run typecheck         # type-check the project without emitting output
 npm run lint              # lint (enforces the test standards in .claude/rules/test-code.md)

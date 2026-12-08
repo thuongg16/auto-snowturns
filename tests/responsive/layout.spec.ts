@@ -38,7 +38,7 @@ for (const viewport of RESPONSIVE_VIEWPORTS) {
       }
     });
 
-    test('TC_RESP_002 — Main menu links are visible, uncovered and open their pages', { tag: ['@critical'] }, async ({
+    test('TC_RESP_002 — Main menu links are visible, uncovered and open their pages', async ({
       homePage,
     }) => {
       await homePage.expectMenuLinksOpenTheirPages();
